@@ -2,10 +2,10 @@
 Contributors: kubiq
 Donate link: https://www.paypal.me/jakubnovaksl
 Tags: pdf, image, thumbnail, generator, creator
-Requires at least: 3.0.1
+Requires at least: 5.5
 Requires PHP: 5.6
-Tested up to: 6.9
-Stable tag: 1.5
+Tested up to: 7.2
+Stable tag: 1.6
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -25,10 +25,10 @@ You can also generate thumbnails for old PDF files that are already in the Media
 	<li>works with all types of WordPress installations: domain, subdomain, subdirectory, multisite/network</li>
 	<li>works on Apache and NGiNX</li>
 	<li>automatically generate thumbnail for new uploaded PDFs</li>
-	<li>(re)generate thumbnails for existing PDFs in Media library</li>
+	<li>(re)generate thumbnails for existing PDFs in Media library, all at once or only for a single PDF</li>
 	<li>set maximum width of PDF thumbnail</li>
 	<li>set maximum height of PDF thumbnail</li>
-	<li>set image quality of PDF thumbnail</li>
+	<li>set image quality of PDF thumbnail (only for jpg)</li>
 	<li>set image file type of PDF thumbnail</li>
 </ul>
 
@@ -61,7 +61,7 @@ it works similar to `wp_get_attachment_url` and it will return something like
 `https://site.com/wp-content/uploads/2022/01/example.pdf.png`
 
 ### get_pdf_thumbnail_path
-If you want to return PDF thumbnail URL you can use
+If you want to return PDF thumbnail path you can use
 
 `get_pdf_thumbnail_path( $pdf_id )`
 
@@ -89,7 +89,7 @@ If you want to return PDF thumbnail image tag you can use
 
 it works similar to `wp_get_attachment_image` and it will return something like
 
-`<img src="https://site.com/wp-content/uploads/2022/01/example.pdf.png" width="600" height="800" alt="example" loading="lazy">`
+`<img src="https://site.com/wp-content/uploads/2022/01/example.pdf.png" width="600" height="800" alt="example" decoding="async" loading="lazy">`
  
 ## Hooks
 
@@ -104,7 +104,7 @@ Maybe you want to change global PDF thumbnail max_width for a specific PDF file
 }, 10, 2 );`
 
 ### pdf_thumbnail_max_height
-Maybe you want to change global PDF thumbnail max_width for a specific PDF file
+Maybe you want to change global PDF thumbnail max_height for a specific PDF file
 
 `add_filter( 'pdf_thumbnail_max_height', function( $max_height, $pdf_id ){
 	if( $pdf_id == 123 ){
@@ -144,17 +144,27 @@ Maybe you want to change default PDF thumbnail background for a specific PDF fil
 }, 10, 2 );`
 
 ### pdf_thumbnail_page_number
-Maybe you want to PDF thumbnail page number for a specific PDF file
+Maybe you want to change PDF thumbnail page number for a specific PDF file
 
 `add_filter( 'pdf_thumbnail_page_number', function( $page, $pdf_id ){
 	if( $pdf_id == 123 ){
-		return 1; // default is 0
+		return 1; // second page, default is 0 (first page)
 	}
 	return $page;
 }, 10, 2 );`
 
+### pdf_thumbnail_use_cropbox
+PDF thumbnail displays only the visible part of the page (crop box), same as PDF readers. Maybe you want to keep the full page size (media box) with empty margins for a specific PDF file
+
+`add_filter( 'pdf_thumbnail_use_cropbox', function( $use_cropbox, $pdf_id ){
+	if( $pdf_id == 123 ){
+		return false; // default is true
+	}
+	return $use_cropbox;
+}, 10, 2 );`
+
 ### pdf_thumbnail_filename
-Maybe you want to PDF thumbnail filename for a specific PDF file
+Maybe you want to change PDF thumbnail filename for a specific PDF file
 
 `add_filter( 'pdf_thumbnail_filename', function( $filename, $pdf_id ){
 	if( $pdf_id == 123 ){
@@ -185,7 +195,7 @@ Maybe you want to change attributes for image tag from `get_pdf_thumbnail_image`
 Maybe you want to do something after the thumbnail is generated
 
 `add_action( 'pdf_thumbnail_generated', function( $thumbnail_path, $pdf_id ){
-	// do somthing with the local file $thumbnail_path
+	// do something with the local file $thumbnail_path
 }, 10, 2 );`
 
 
@@ -200,7 +210,7 @@ Maybe you want to do something after the thumbnail is generated
 = Plugin requirements =
 
 PHP 5.6 or higher
-Imagick extension
+Imagick extension with PDF support (Ghostscript)
 
 = PDF thumbnails stored location =
 
@@ -210,6 +220,27 @@ thumbnail: `/wp-content/uploads/2022/01/example.pdf.png`
 
 
 == Changelog ==
+
+= 1.6 =
+* tested on WP 7.2
+* security fix: files that only pretend to be PDF (e.g. renamed SVG or PostScript) are not processed by Imagick anymore
+* security fix: thumbnail outside of the PDF directory can't be deleted
+* fixed PHP fatal error on PDF upload when Imagick is missing
+* fixed old thumbnail deleted when the new one can't be generated
+* fixed image quality setting, it had no effect
+* fixed thumbnail not generated when max width or max height is 0 or empty, now it means no limit
+* fixed missing thumbnails not generated again when the file was deleted from the server
+* fixed other file with the same name overwritten when `pdf_thumbnail_filename` filter is used
+* fixed shortcodes displaying "1" in content loaded with AJAX
+* fixed empty link from [pdf_clickable_thumbnail] when there is no thumbnail
+* fixed deprecated function notice since WP 6.3
+* crop box support, thumbnails of print PDFs are without empty margins, same as in PDF readers
+* new filter `pdf_thumbnail_use_cropbox`
+* new link to (re)generate thumbnail for a single PDF in Media library
+* thumbnails for existing PDFs are generated one by one with a progress, so it will not timeout
+* failed PDFs are now reported when generating thumbnails for existing PDFs
+* faster and less memory for big page formats, sharper thumbnails for small page formats
+* fixed issues reported by Plugin Check
 
 = 1.5 =
 * tested on WP 6.9
